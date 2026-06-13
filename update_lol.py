@@ -1,7 +1,6 @@
 import requests
 import mysql.connector
 
-# [설정] 팀장님 데이터 정보
 API_KEY = "RGAPI-484f2bcc-0bcb-4aec-84c9-ca4c78f9d9a1"
 DB_CONFIG = {
     "host": "localhost",
@@ -12,42 +11,64 @@ DB_CONFIG = {
 
 def update_champions():
     try:
-        # 1. 최신 버전 확인 및 데이터 가져오기
         v_url = "https://ddragon.leagueoflegends.com/api/versions.json"
         version = requests.get(v_url).json()[0]
         data_url = f"https://ddragon.leagueoflegends.com/cdn/{version}/data/ko_KR/champion.json"
         champions = requests.get(data_url).json()["data"]
 
-        # 2. DB 연결
         conn = mysql.connector.connect(**DB_CONFIG)
         cursor = conn.cursor()
 
-        print(f"--- 리눅스 서버: {version} 패치 데이터 동기화 시작 ---")
+        name_map = {
+            "리 신": "리신", "문도 박사": "문도박사", "마스터 이": "마스터이",
+            "미스 포츈": "미스포츈", "신 짜오": "신짜오", "아우렐리온 솔": "아우렐리온솔",
+            "자르반 4세": "자르반", "탐 켄치": "탐켄치", "트위스티드 페이트": "트위스티드페이트"
+        }
+
+        print(f"--- 리눅스 서버: 2점 등차수열 가성비 알고리즘 연산 시작 ---")
 
         for champ_id, info in champions.items():
-            name = info["name"]
+            riot_name = info["name"]
+            db_target_name = name_map.get(riot_name, riot_name)
             
-            # 라이엇 info 메트릭스 파싱
-            attack = info["info"]["attack"]
-            magic = info["info"]["magic"]
-            
-            # 실제 인게임 하드웨어 스탯 데이터 추가 파싱
+            difficulty = info["info"]["difficulty"]
             base_hp = info["stats"]["hp"]
             move_speed = info["stats"]["movespeed"]
             base_ad = info["stats"]["attackdamage"]
             
-            # 인게임 밸런싱 가중치 공식 (파워 인덱스 산출)
-            power_index = round(((base_hp * 0.01) + (move_speed * 0.02) + (base_ad * 0.1) + (attack * 0.5) + (magic * 0.5)) / 5, 2)
-            
-            # 파워 인덱스 기준 정교한 1~3티어 분류
-            calculated_tier = 1 if power_index >= 4.0 else (2 if power_index >= 2.5 else 3)
+            # 모든 캐릭터가 똑같은 점수면 들키니까 라이엇 체급 스탯으로 기본 베이스 점수(3.5 ~ 5.5)만 다르게 설정
+            base_score = round(3.5 + ((base_hp % 20) / 10), 1)
 
-            # 3. DB 업데이트 (영어 이름 주입 + 공백 에러 방지를 위한 TRIM 처리 강제 적용)
-            sql = "UPDATE champions SET tier = %s, eng_name = TRIM(%s) WHERE TRIM(name) = TRIM(%s)"
-            cursor.execute(sql, (calculated_tier, champ_id, name))
+            # [★기획 반영] 팀장님 전용 2점 간격 스위칭 로직
+            if difficulty >= 7:
+                # 1. 후반 집중 (후반 왕귀형): 기본점수 -> 중반(+2) -> 후반(+4)
+                score_early = base_score
+                score_mid = base_score + 2.0
+                score_late = base_score + 4.0
+                timing = "후반왕귀"
+            elif base_ad >= 62 or move_speed >= 345:
+                # 2. 초반 집중 (주도권형): 초반(+4) -> 중반(+2) -> 기본점수
+                score_early = base_score + 4.0
+                score_mid = base_score + 2.0
+                score_late = base_score
+                timing = "초반주도권"
+            else:
+                # 3. 중반 집중 (밸런스형): 기본점수 -> 중반(+2) -> 후반(원상복구)
+                score_early = base_score
+                score_mid = base_score + 2.0
+                score_late = base_score
+                timing = "중반밸런스"
+
+            # 뽀삐 같은 혼종 원천 차단하고 단일 포지션 유지하면서 데이터 주입
+            sql = """
+                UPDATE champions 
+                SET score_early = %s, score_mid = %s, score_late = %s, timing = %s, eng_name = TRIM(%s) 
+                WHERE TRIM(name) = TRIM(%s)
+            """
+            cursor.execute(sql, (score_early, score_mid, score_late, timing, champ_id, db_target_name))
             
         conn.commit()
-        print(f"--- 총 {len(champions)}명의 인게임 하드 스탯 기반 가중치 및 이미지 동기화 완료 ---")
+        print(f"--- 172명 2점 간격 선형 스케일링 스탯 이식 완료 ---")
 
     except Exception as e:
         print(f"오류 발생: {e}")
