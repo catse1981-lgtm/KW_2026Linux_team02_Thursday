@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoL Fearless Draft Simulator Final</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background-color: #0f172a;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            margin: 0;
+            padding: 40px 0;
+            align-items: center;
+        }
+        .slide-container {
+            align-items: flex-start;
+            background-color: #000;
+            border-radius: 12px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            font-family: 'Urbanist', sans-serif;
+            height: 720px;
+            justify-content: flex-start;
+            padding: 60px;
+            position: relative;
+            width: 1280px;
+            border: 1px solid #1e293b;
+        }
+        .slide-container::after {
+            background: #deff9a;
+            bottom: 0;
+            content: '';
+            height: 4px;
+            left: 60px;
+            position: absolute;
+            width: 100px;
+        }
+        h1, h2, h3 { color: #f5f5f5; font-weight: 700; margin: 0; }
+        h1 span, .slide-title span { color: #deff9a; }
+        p, li, .subtitle { color: #daffde; font-size: 19px; line-height: 1.6; }
+        .slide-title { font-size: 44px; margin-bottom: 35px; text-align: left; width: 100%; border-bottom: 1px solid #1e293b; padding-bottom: 15px; }
+        .content-area { display: flex; flex-direction: column; flex-grow: 1; justify-content: center; width: 100%; }
+        .two-column { display: flex; gap: 50px; width: 100%; align-items: center; }
+        .two-column > div { flex: 1; }
+        .tiled-content { display: grid; gap: 20px; grid-template-columns: repeat(2, 1fr); width: 100%; }
+        .tile { background: #111827; border: 1px solid #374151; border-radius: 12px; padding: 30px; }
+        .tile h3 { color: #deff9a; font-size: 24px; margin-bottom: 12px; }
+        .code-box { background: #1e293b; border-radius: 8px; color: #e2e8f0; font-family: 'Courier New', Courier, monospace; font-size: 15px; padding: 20px; border-left: 4px solid #deff9a; line-height: 1.5; text-align: left; }
+        .code-box span.comment { color: #64748b; }
+        .code-box span.keyword { color: #f472b6; }
+        .code-box span.variable { color: #fbbf24; }
+        .table-layout table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        .table-layout th { background: #111827; color: #deff9a; padding: 18px; text-align: left; border-bottom: 2px solid #deff9a; font-size: 18px; }
+        .table-layout td { padding: 18px; border-bottom: 1px solid #1f2937; color: #daffde; font-size: 17px; }
+        .highlight-numbers-layout { display: flex; align-items: center; gap: 6px; }
+        .highlight-numbers-layout .number { color: #deff9a; font-size: 120px; font-weight: 700; line-height: 1; min-width: 180px; }
+        .timeline-layout { display: flex; justify-content: space-between; width: 100%; padding-top: 20px; gap: 20px; }
+        .timeline-item { width: 25%; text-align: center; background: #111827; padding: 20px; border-radius: 8px; border: 1px solid #1e293b; }
+        .timeline-item h3 { color: #deff9a; font-size: 20px; margin-bottom: 10px; }
+        ul { padding-left: 25px; }
+        li { margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="slide-container" style="justify-content: center; align-items: center; text-align: center;">
+    <h1 style="font-size: 64px; margin-bottom: 10px;">리그 오브 레전드 <span>밴픽 시뮬레이터</span></h1>
+    <p class="subtitle" style="font-size: 24px; margin-bottom: 80px; color: #a09b8c;">Riot API 기반 피어리스 드래프트 및 AI 전술 분석 시스템</p>
+    <p style="font-size: 18px; opacity: 0.6;">리눅스 활용 실습 최종 발표 | 2조</p>
+    <p style="font-size: 16px; opacity: 0.5; margin-top: 5px;">권태영 · 박시연 · 권태우 · 차민우</p>
+</div>
+
+<div class="slide-container">
+    <h2 class="slide-title">목차 <span>(Index)</span></h2>
+    <div class="content-area" style="padding-left: 40px;">
+        <p style="font-size: 24px; margin: 10px 0;">01. 프로젝트 개요 <span style="color: #64748b; font-size: 16px;">(하고자 했던 내용)</span></p>
+        <p style="font-size: 24px; margin: 10px 0;">02. 중간 발표 대비 주요 개선점 <span style="color: #64748b; font-size: 16px;">(변경 사항)</span></p>
+        <p style="font-size: 24px; margin: 10px 0;">03. 핵심 구현 내용 <span style="color: #64748b; font-size: 16px;">(AI 연산 엔진 및 소스 코드 구조)</span></p>
+        <p style="font-size: 24px; margin: 10px 0;">04. 시스템 시연 <span style="color: #64748b; font-size: 16px;">(싱글 모드 및 실시간 멀티 네트워크 데모)</span></p>
+        <p style="font-size: 24px; margin: 10px 0;">05. 한계점 및 향후 개선 과제</p>
+    </div>
+</div>
+
+<div class="slide-container">
+    <h2 class="slide-title">01. 프로젝트 <span>개요</span></h2>
+    <div class="content-area">
+        <div class="two-column">
+            <div>
+                <h3 style="font-size: 24px; color: #deff9a; margin-bottom: 20px;">공식 드래프트 시스템의 웹 표준화</h3>
+                <p>단순한 캐릭터 선택 기능을 탈피하여, 최근 프로 대회에서 각광받는 피어리스(Fearless) 규칙을 시스템적으로 자동화하고 데이터 기반의 의사결정을 지원하는 시뮬레이터를 개발했습니다.</p>
+            </div>
+            <div style="background: #111827; padding: 30px; border-radius: 12px; border: 1px solid #1e293b;">
+                <ul>
+                    <li>Riot Data Dragon API 실시간 패치 버전 연동</li>
+                    <li>20단계 공식 6-6-4-4 스플릿 드래프트 순서 제어</li>
+                    <li>사용자 편의성 및 데이터 무결성 확보</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="slide-container">
+    <h2 class="slide-title">02. 중간 발표 대비 <span>주요 개선점</span></h2>
+    <div class="content-area">
+        <div class="tiled-content">
+            <div class="tile">
+                <h3>As-Is (중간 발표)</h3>
+                <p style="font-size: 16px; color: #94a3b8;">* 1차원적인 단순 티어 점수 합산 방식에 국한<br>* 조합 시너지 가중치 연산 전무<br>* 가나다순 정적 노가다 렌더링 (검색 불가)<br>* 한 컴퓨터에서 번갈아 누르는 로컬 종속형</p>
+            </div>
+            <div class="tile" style="border-color: #deff9a; background: #0f172a;">
+                <h3>To-Be (최종 완성본)</h3>
+                <p style="font-size: 16px; color: #deff9a;">* <b>초/중/후반 3단계 타임라인 지표</b> 세분화 모델 수립<br>* <b>11대 다차원 전술 매트릭스</b> 실시간 분석 엔진 탑재<br>* <b>LCK 방송 규격 UI</b> 및 0ms 클라이언트 사이드 즉시 검색창<br>* <b>공용 DB 데이터 버스</b> 기반 실시간 네트워크 멀티 모드 분리 신설</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="slide-container">
+    <h2 class="slide-title">03. 시스템 소스코드 <span>아키텍처 구조</span></h2>
+    <div class="content-area">
+        <div class="table-layout">
+            <table>
+                <thead>
+                    <tr>
+                        <th>모듈 파일명</th>
+                        <th>구현 내용 및 핵심 역할</th>
+                        <th>중간 발표 대비 변경 사항</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>select.php</strong></td>
+                        <td>로컬 싱글 플레이 코어. 11대 시너지 판정 및 가중치 반영, 검색 런타임 제어</td>
+                        <td><span style="color: #deff9a;">대폭 수정 (대시보드/검색단 내장)</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>multi.php</strong></td>
+                        <td>네트워크 멀티 전용 뷰. 세션 격리를 깨고 글로벌 DB 스냅샷 업로드 및 연동</td>
+                        <td><span style="color: #38bdf8;">신규 파일 신설</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>check_sync.php</strong></td>
+                        <td>클라이언트 사이드 자바스크립트 타이머가 1초마다 찌르는 초경량 데이터 싱크 API</td>
+                        <td><span style="color: #38bdf8;">신규 파일 신설</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>update_lol.py</strong></td>
+                        <td>Riot API 하드 스탯 기반 등차수열 3단 타임라인 정규화 파이썬 데이터 엔진</td>
+                        <td><span style="color: #deff9a;">점수 산출 알고리즘 고도화</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="slide-container">
+    <h2 class="slide-title">03. 핵심 로직: <span>실시간 AI 전술 연산 Engine</span></h2>
+    <div class="content-area">
+        <div class="two-column">
+            <div class="code-box">
+                <span class="comment">// select.php / multi.php 내장 11대 시너지 조건식</span><br>
+                <span class="variable">$rule1_frontline</span> = (<span class="variable">$tank_count</span> == 0 && <span class="variable">$bruiser_count</span> < 2);<br>
+                <span class="variable">$rule2_ap_over</span> = (<span class="variable">$ap_count</span> >= 3);<br>
+                <span class="variable">$rule7_hyper_protect</span> = (<span class="variable">$adc_count</span> == 1 && <span class="variable">$sup_count</span> >= 1);<br><br>
+                <span class="keyword">if</span> (<span class="variable">$rule1_frontline</span> && <span class="variable">$row</span>[<span class="variable">'role'</span>] !== <span class="variable">'탱커'</span>) {<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="variable">$early</span> -= 1.5; <span class="variable">$mid</span> -= 1.5; <span class="variable">$late</span> -= 1.5; <span class="comment">// 실시간 감점</span><br>
+                }
+            </div>
+            <div>
+                <h3>Dynamic Weight Adjustment</h3>
+                <p>단순 데이터의 고정 출력을 탈피하여, 사용자의 매 클릭 이벤트마다 축적된 세션 데이터를 분석해 조합의 가치를 유동적으로 보정합니다.</p>
+                <ul>
+                    <li><b>리스크 감지:</b> 앞라인 부재, 올 AP/AD 편중 등 감지 시 패널티 일제히 부과</li>
+                    <li><b>컨셉 시너지:</b> 포킹, 한타 CC 연계 완성 시 보너스 스탯 실시간 가산</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="slide-container">
+    <h2 class="slide-title">03. 핵심 로직: <span>글로벌 DB 동기화 시스템</span></h2>
+    <div class="content-area">
+        <div class="two-column">
+            <div>
+                <h3>Lightweight AJAX Polling</h3>
+                <p>웹 브라우저의 대표적인 비연결성(Stateless) 한계 및 세션 격리 장벽을 공용 MySQL 데이터 버스(Data Bus) 모델을 구축하여 해결했습니다.</p>
+                <ul>
+                    <li><b>글로벌 상태 공유:</b> 이벤트 발생 시 세션 전체를 <b>JSON 데이터 스냅샷</b> 형태로 DB에 강제 마킹</li>
+                    <li><b>비동기 루프:</b> 클라이언트 브라우저 단에서 1초 주기로 패킷을 던져 상태 변수 검증 및 자동 화면 오버라이드</li>
+                </ul>
+            </div>
+            <div class="code-box">
+                <span class="comment">// 1초 주기 백엔드 상태 무한 모니터링 엔진</span><br>
+                <span class="keyword">let</span> currentCount = <span class="variable"><?php echo (int)$_SESSION['pick_count']; ?></span>;<br>
+                <span class="keyword">setInterval</span>(<span class="keyword">function</span>() {<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">fetch</span>(<span class="variable">'check_sync.php'</span>)<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;.<span class="keyword">then</span>(res => res.json())<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;.<span class="keyword">then</span>(data => {<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">if</span> (data.pick_count !== currentCount) {<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">window.location.reload();</span> <span class="comment">// 강제 새로고침</span><br>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;}<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;});<br>
+                }, 1000);
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="slide-container">
+    <h2 class="slide-title">04. 시스템 시연 <span>(Demonstration)</span></h2>
+    <div class="content-area">
+        <div class="highlight-numbers-layout">
+            <div class="number">1s</div>
+            <div style="text-align: left; padding-left: 20px;">
+                <h3 style="font-size: 24px; color: #deff9a; margin-bottom: 15px;">세션 독립 구조를 쪼갠 원격 멀티 데모</h3>
+                <p>리눅스 파이어폭스 환경에서 <b>일반 창(블루팀 역할)</b>과 쿠키가 분리된 <b>비공개 창(Ctrl+Shift+P, 레드팀 역할)</b>을 가로로 분할 정렬하여 라이브 시연을 진행합니다.</p>
+                <ul style="font-size: 16px; margin-top: 15px; color: #a8a29e;">
+                    <li>한쪽 창에서 픽 클릭 ➡️ 공용 DB 칠판 마킹 ➡️ 정확히 1초 뒤 반대쪽 창 동적 오토 새로고침 추동</li>
+                    <li>'올 AP 노답 진형'에서 '말파이트(탱커)' 구원 픽 수혈 시 대시보드 불빛 대반전 전환 가시화</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="slide-container">
+    <h2 class="slide-title">05. 한계점 및 <span>향후 개선 과제</span></h2>
+    <div class="content-area">
+        <div class="timeline-layout">
+            <div class="timeline-item">
+                <h3>통신 오버헤드</h3>
+                <p style="font-size: 14px; color: #94a3b8; margin-top: 10px;">현재 1초 주기 Polling 방식은 무의미한 트래픽 유발 리스크 존재. 차후 <b>WebSockets 기반의 Stateful 상시 접속 아키텍처</b>로 전환 필요.</p>
+            </div>
+            <div class="timeline-item">
+                <h3>UX 휘발성 한계</h3>
+                <p style="font-size: 14px; color: #94a3b8; margin-top: 10px;">글로벌 동기화 새로고침 시 기존 검색 입력 문자열 및 마우스 스크롤 위치 초기화 오버헤드 존재. <b>Reactive DOM 비동기 바인딩</b>으로 고도화 예정.</p>
+            </div>
+            <div class="timeline-item">
+                <h3>알고리즘 고도화</h3>
+                <p style="font-size: 14px; color: #94a3b8; margin-top: 10px;">현재의 아군 조합 칠판 정산 단계를 넘어, 상대 진형 카운터 챔피언 데이터 세셋을 역추적 연산하는 <b>적대적 가중치 알고리즘</b> 수립 계획.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="slide-container" style="justify-content: center; align-items: center; text-align: center;">
+    <div style="background: #111827; padding: 40px 60px; border-radius: 16px; border: 1px solid #c89b3c; box-shadow: 0 0 30px rgba(200,155,60,0.2);">
+        <h1 style="font-size: 80px; color: #c89b3c; margin-bottom: 10px;">Q & A</h1>
+        <p class="subtitle" style="font-size: 20px; color: #a09b8c;">질의응답 및 경청해 주셔서 감사합니다.</p>
+    </div>
+</div>
+
+</body>
+</html>
